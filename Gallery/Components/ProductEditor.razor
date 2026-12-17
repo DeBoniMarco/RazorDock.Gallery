@@ -1,0 +1,17 @@
+@inherits DockPanelComponent<ProductDraft>
+<div class="rg-content">
+    <strong>Sales report</strong>
+    <label class="rg-filter">Region
+        <select @bind="State.Text"><option value="">All regions</option><option>Europe</option><option>Americas</option><option>Asia Pacific</option></select>
+    </label>
+    <table class="rg-table"><thead><tr><th>Region</th><th>Revenue</th></tr></thead><tbody>
+        @foreach (var row in Rows.Where(x => string.IsNullOrEmpty(State.Text) || x.Region == State.Text))
+        {
+            <tr><td>@row.Region</td><td>@row.Revenue</td></tr>
+        }
+    </tbody></table>
+    <p class="rg-muted">Illustrative data</p>
+</div>
+@code {
+    private static readonly (string Region, string Revenue)[] Rows = [("Europe","€48,200"),("Americas","€36,500"),("Asia Pacific","€28,400")];
+}

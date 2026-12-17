@@ -1,0 +1,24 @@
+@using Microsoft.AspNetCore.DataProtection
+@inject IDataProtectionProvider Protection
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <base href="/" />
+    <title>RazorDock — RazorDock</title>
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="gallery.css" />
+    <link rel="stylesheet" href="RazorDock.Demo.styles.css" />
+</head>
+<body>
+    <Routes DockBrowserId="_dockBrowserId" @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <script src="_framework/blazor.web.js"></script>
+</body>
+</html>
+
+@code {
+    [CascadingParameter] private HttpContext Context { get; set; } = default!;
+    private Guid _dockBrowserId;
+    protected override void OnInitialized() => _dockBrowserId = DockBrowserSession.GetOrCreate(Context, Protection);
+}

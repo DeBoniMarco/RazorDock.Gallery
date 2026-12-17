@@ -1,0 +1,26 @@
+@page "/product-workspace"
+<div class="rg-page">
+    <GalleryBrand />
+    <div class="rg-shell"><GalleryNav Current="multiwindow" /><div class="rg-main">
+    <a class="rg-back" href="/">← All examples</a>
+    <section class="rg-intro"><p class="rg-kicker">LIVE EXAMPLE / MULTIWINDOW</p><h1>One workspace. Multiple screens.</h1><p>Detach a typed panel into a native browser window while keeping its application state.</p></section>
+    <div class="rg-steps"><span>1. Open the report</span><span>2. Shift + drag the Sales report tab outside the browser</span><span>3. Move to another monitor or Shift + drag back</span></div>
+    <section class="rg-permission-note"><strong>Second monitor setup</strong><p>Automatic placement on another monitor requires a browser that supports the Window Management API and permission for this site. In Chrome or Edge, the workspace displays a notice when applicable. Select <strong>Enable multi-monitor placement</strong> and allow the browser request, or select <strong>Not now</strong> to keep only the compact enable button. If previously denied, open the site permissions from the address bar, find Window management if available, allow or reset it, then reload. Use HTTPS or localhost. Keep popups permitted for this site. Without the permission, external windows can still open on the current screen and be moved manually.</p></section>
+    <div class="rg-live"><RazorDockManager Manager="_manager" EnableMultiWindow="true" /></div>
+    <div class="rg-details">
+        <section><h2>Try it</h2><p>Move the report to another screen and return it to the workspace. If available, enable multi-monitor placement when prompted. Closing the external window can recover the panel.</p></section>
+        <section><h2>API reference</h2><p><code>AddRazorDockMultiWindow(), DockBrowserSession, RazorDockWindow, EnableMultiWindow</code></p><p>One external reservation per workspace. Browser policies apply. The application owns authorization and state. Check CanPersistLayout and CanOpenPanel before saving or reopening.</p></section>
+        <section class="rg-code"><h2>Source code</h2><GalleryCodeBlock Source="@_source" /><p>Full host setup: Program.cs, Components/App.razor, Routes.razor, ProductWindow.razor, ProductEditor.razor and the included docs/MULTIWINDOW.md guide.</p></section>
+    </div>
+    </div></div>
+</div>
+@code {
+    private readonly IDockManager _manager = new DockManager();
+    private const string _source = "builder.Services.AddRazorDockMultiWindow();\n\n<RazorDockManager Manager=\"_manager\" EnableMultiWindow=\"true\" />\n\nnew DocumentPanel<ProductEditor, ProductDraft>(\"document\", \"Sales report\", new ProductDraft())";
+    protected override void OnInitialized()
+    {
+        RenderFragment anchor = @<div class="rg-editor"><GalleryEditor Kind="dashboard" /></div>;
+        _manager.Open(new ToolPanel<string>("anchor", "Workspace", "", anchor));
+        _manager.Split("anchor", new DocumentPanel<ProductEditor, ProductDraft>("document", "Sales report", new ProductDraft()), SplitAxis.Horizontal);
+    }
+}

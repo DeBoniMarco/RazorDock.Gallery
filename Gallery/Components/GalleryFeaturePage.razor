@@ -1,0 +1,150 @@
+@page "/features/{Id}"
+@using System.ComponentModel
+<div class="rg-page">
+    <GalleryBrand />
+    <div class="rg-shell"><GalleryNav Current="@Id" /><div class="rg-main">
+    <a class="rg-back" href="/">← All examples</a>
+    @if (_feature is null)
+    {
+        <h1>Example not found</h1>
+    }
+    else
+    {
+        <section class="rg-intro">
+            <p class="rg-kicker">LIVE EXAMPLE</p>
+            <h1>@_feature.Title</h1>
+            <p>@_feature.Description</p>
+        </section>
+        <div class="rg-toolbar">
+            <button @onclick="Reset">Reset example</button>
+            @if (Id is "floating" or "playground")
+            {
+                <button @onclick='() => Report(_manager.Float("tools"))'>Float explorer</button>
+                <button @onclick='() => Report(_manager.Redock("tools"))'>Redock explorer</button>
+            }
+            @if (Id is "autohide" or "playground")
+            {
+                <button @onclick='() => Report(_manager.AutoHide("tools"))'>Hide explorer</button>
+                <button @onclick='() => Report(_manager.Pin("tools"))'>Pin explorer</button>
+            }
+            @if (Id is "persistence" or "playground")
+            {
+                <button @onclick="Save">Save layout</button>
+                <button @onclick="Load" disabled="@(_snapshot is null)">Restore saved layout</button>
+            }
+            @if (Id is "appearance" or "playground")
+            {
+                <label>Theme <select @bind="_theme"><option>Light</option><option>Dark</option><option>Blue</option></select></label>
+                <div class="rg-swatches" role="group" aria-label="Accent">@foreach (var accent in Accents) { <button type="button" style="@($"--swatch:{accent.Color}")" title="@accent.Name" aria-label="@accent.Name" aria-pressed="@(_accent == accent.Name ? "true" : "false")" @onclick="() => _accent = accent.Name"></button> }</div>
+                <label>Text <select @bind="_font">@foreach (var size in FontSizes) { <option value="@size">@size px</option> }</select></label>
+                <label>Icons <select @bind="_icons">@foreach (var size in IconSizes) { <option value="@size">@size px</option> }</select></label>
+                <label>Density <select @bind="_density"><option value="30">Compact</option><option value="38">Comfortable</option></select></label>
+                <label>AutoHidden <select @bind="_rail">@foreach (var rail in Enum.GetValues<AutoHiddenPresentation>()) { <option value="@rail">@rail</option> }</select></label>
+                <label>Guides <select @bind="_guides">@foreach (var guide in Enum.GetValues<DockingGuidePresentation>()) { <option value="@guide">@guide</option> }</select></label>
+            }
+            @if (Id == "lifecycle")
+            {
+                <label><input type="checkbox" @bind="_veto" /> Protect explorer</label>
+                <button @onclick="CloseTools">Close explorer</button>
+            }
+            <span role="status">@_status</span>
+        </div>
+        <div class="rg-live" data-theme="@_theme" data-accent="@_accent" style="@AppearanceStyle">
+            <RazorDockManager @key="_manager" Manager="_manager" DockingGuidePresentation="_guides" AutoHiddenPresentation="_rail" />
+        </div>
+        <div class="rg-details">
+            <section><h2>Try it</h2><p>@Instructions</p></section>
+            <section><h2>API reference</h2><p><code>@_feature.Api</code></p><p>@Contract</p></section>
+            <section class="rg-code"><h2>Source code</h2><p>Relevant API usage from this example. Full source: Components/GalleryFeaturePage.razor.</p><GalleryCodeBlock Source="@Snippet" /></section>
+        </div>
+    }
+    </div></div>
+</div>
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private GalleryFeature? _feature;
+    private IDockManager _manager = new DockManager();
+    private readonly Dictionary<string, IDockPanel> _panels = new();
+    private string? _snapshot;
+    private string _theme = "Light", _status = "Ready";
+    private bool _veto = true;
+    private static readonly (string Name, string Color)[] Accents = [("Forest","#017352"),("Ocean","#2563EB"),("Graphite","#64748B"),("Violet","#7C3AED"),("Amber","#B7791F"),("Crimson","#C0392B")];
+    private static readonly int[] FontSizes = [11,12,13,14,15], IconSizes = [14,16,18,20];
+    private string _accent = "Forest";
+    private int _font = 13, _icons = 16, _density = 30;
+    private AutoHiddenPresentation _rail = AutoHiddenPresentation.TextAndNumber;
+    private string AppearanceStyle => $"--rd-accent:{Accents.First(x => x.Name == _accent).Color};--rd-font-size:{_font}px;--rd-icon-size:{_icons}px;--rd-tabs-height:{_density}px";
+    private DockingGuidePresentation _guides = DockingGuidePresentation.Minimal;
+
+    protected override void OnParametersSet()
+    {
+        _feature = GalleryFeatures.All.FirstOrDefault(x => x.Id == Id && x.Id != "multiwindow");
+        _snapshot = null;
+        Reset();
+    }
+
+    private void Reset()
+    {
+        _manager = new DockManager();
+        _panels.Clear();
+        _status = "Ready";
+        var first = new DocumentPanel<string>("first", "Dashboard", "", @<GalleryEditor Kind="dashboard" />);
+        var second = new DocumentPanel<string>("second", "Reports", "", @<GalleryEditor Kind="reports" />);
+        var tools = new ToolPanel<string>("tools", "Explorer", "", @<GalleryEditor Kind="explorer" />);
+        if (Id == "configuration")
+        {
+            first.ShowCloseButton = false;
+            tools.ShowAutoHideButton = false;
+        }
+        if (Id == "lifecycle")
+            tools.Closing += (_, e) => e.Cancel = _veto;
+        _panels.Add(first.Id, first);
+        _panels.Add(second.Id, second);
+        _panels.Add(tools.Id, tools);
+        _manager.Open(first);
+        _manager.Open(second, first.Id);
+        _manager.Split(first.Id, tools, SplitAxis.Horizontal, ratio: .7);
+        _manager.Activate(first.Id);
+    }
+
+    private void Report(bool result) => _status = result ? "Operation succeeded" : "Operation not applicable or refused";
+    private void Save() { _snapshot = _manager.SaveLayout(); _status = "Layout saved in memory"; }
+    private void Load()
+    {
+        if (_snapshot is null) return;
+        try { _manager.LoadLayout(_snapshot, id => _panels.GetValueOrDefault(id)); _status = "Layout restored"; }
+        catch (Exception ex) { _status = ex.Message; }
+    }
+    private async Task CloseTools() => Report(await _manager.CloseAsync("tools"));
+
+    private string Instructions => Id switch
+    {
+        "playground" => "Combine tab docking, resizing, floating, AutoHide and layout restoration. Change the appearance independently.",
+        "floating" => "Float Explorer, drag its title, resize the lower corner and redock it.",
+        "autohide" => "Hide Explorer and use the sidebar or Pin explorer to restore it.",
+        "configuration" => "Dashboard has no X; Explorer has no Hide button. Reports uses the defaults.",
+        "persistence" => "Save, rearrange the workspace, then restore. This example stores JSON in memory only.",
+        "appearance" => "Choose a theme, accent, text size, icon size or density. Drag a tab to inspect the selected docking guides.",
+        "lifecycle" => "Protect Explorer from closing, then remove the protection and close it.",
+        _ => "Drag tabs over the center or edge guides. Resize the divider and maximize or restore a group."
+    };
+    private string Contract => Id switch
+    {
+        "configuration" => "Visibility is not authorization. Documents cannot auto-hide by default. Set capability flags separately.",
+        "persistence" => "The application owns storage and panel resolution; layout JSON does not contain application data.",
+        "lifecycle" => "A false close result is an expected refusal. Async approval is also supported through IAsyncDockPanelCloseLifecycle.",
+        "appearance" => "The application owns CSS tokens and theme choices; no layout operation is required.",
+        _ => "Operations run on the manager's owning UI context. Boolean outcomes may be false when an operation is not applicable."
+    };
+    private string Snippet => Id switch
+    {
+        "floating" => "_manager.Float(\"tools\");\n_manager.Redock(\"tools\");",
+        "autohide" => "_manager.AutoHide(\"tools\");\n_manager.Pin(\"tools\");",
+        "configuration" => "first.ShowCloseButton = false;\ntools.ShowAutoHideButton = false;",
+        "persistence" => "_snapshot = _manager.SaveLayout();\n_manager.LoadLayout(_snapshot, id => _panels.GetValueOrDefault(id));",
+        "appearance" => AppearanceStyle + "\n\n<RazorDockManager Manager=\"_manager\" DockingGuidePresentation=\"_guides\" AutoHiddenPresentation=\"_rail\" />",
+        "lifecycle" => "tools.Closing += (_, e) => e.Cancel = _veto;\nawait _manager.CloseAsync(\"tools\");",
+        _ => "_manager.Open(first);\n_manager.Open(second, first.Id);\n_manager.Split(first.Id, tools, SplitAxis.Horizontal, ratio: .7);"
+    };
+}

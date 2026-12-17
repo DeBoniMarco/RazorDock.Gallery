@@ -1,0 +1,11 @@
+@using Microsoft.AspNetCore.Components.Routing
+<CascadingValue Name="@DockBrowserSession.CascadeName" Value="DockBrowserId" IsFixed="true">
+    <Router AppAssembly="typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="routeData" />
+        </Found>
+    </Router>
+</CascadingValue>
+@code {
+    [Parameter, EditorRequired] public Guid DockBrowserId { get; set; }
+}

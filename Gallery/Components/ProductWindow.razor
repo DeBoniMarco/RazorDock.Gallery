@@ -1,0 +1,8 @@
+@page "/razordock-window/{WindowId:guid}"
+@using RazorDock.Blazor.Components
+
+<RazorDockWindow WindowId="WindowId" />
+
+@code {
+    [Parameter] public Guid WindowId { get; set; }
+}

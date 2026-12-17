@@ -1,0 +1,41 @@
+<div class="rg-content">
+    @if (Kind == "explorer")
+    {
+        <strong>Workspace</strong>
+        <div class="rg-tree">
+            @foreach (var name in new[] { "Overview", "Sales reports", "Customers", "Products", "Settings" })
+            {
+                <button type="button" aria-pressed="@(_selected == name ? "true" : "false")" @onclick="() => _selected = name">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v12H3z" /></svg>@name
+                </button>
+            }
+        </div>
+    }
+    else if (Kind == "reports")
+    {
+        <strong>Sales by region</strong>
+        <table class="rg-table"><thead><tr><th>Region</th><th>Orders</th><th>Revenue</th></tr></thead><tbody>
+            <tr><td>Europe</td><td>128</td><td>€48,200</td></tr>
+            <tr><td>Americas</td><td>94</td><td>€36,500</td></tr>
+            <tr><td>Asia Pacific</td><td>76</td><td>€28,400</td></tr>
+        </tbody></table>
+        <p class="rg-muted">Illustrative data</p>
+    }
+    else
+    {
+        <div class="rg-metrics"><div><span>Revenue</span><strong>€113,100</strong></div><div><span>Orders</span><strong>298</strong></div></div>
+        <strong>Monthly sales</strong>
+        <div class="rg-bars" role="img" aria-label="Illustrative monthly sales chart">
+            @foreach (var item in Months)
+            {
+                <div><i style="@($"height:{item.Value}%")"></i><span>@item.Name</span></div>
+            }
+        </div>
+        <p class="rg-muted">Illustrative data</p>
+    }
+</div>
+@code {
+    [Parameter] public string Kind { get; set; } = "dashboard";
+    private string _selected = "Overview";
+    private static readonly (string Name, int Value)[] Months = [("Jan",42),("Feb",61),("Mar",52),("Apr",78),("May",66),("Jun",91)];
+}

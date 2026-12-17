@@ -1,0 +1,11 @@
+<aside class="rg-nav" aria-label="Gallery navigation">
+    <a href="/">Overview</a>
+    <p>FEATURES</p>
+    @foreach (var item in GalleryFeatures.All)
+    {
+        <a href="@item.Url" aria-current="@(Current == item.Id ? "page" : null)">@item.Title</a>
+    }
+</aside>
+@code {
+    [Parameter] public string Current { get; set; } = "";
+}

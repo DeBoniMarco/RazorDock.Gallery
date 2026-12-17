@@ -1,0 +1,5 @@
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;font:14px system-ui,sans-serif;background:#f6f7f7;color:#20252b}
+header,nav,footer{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid #ccc;flex-wrap:wrap}
+header strong{font-size:20px}.payoff{color:#017352;font-weight:600}.claim{color:#65716d}
+nav{gap:6px}button,select,textarea{font:inherit}button{cursor:pointer}main{flex:1;min-height:0;margin:6px}footer{font-size:12px}
+.editor{display:flex;flex-direction:column;gap:8px;padding:10px}.editor label{display:flex;flex-direction:column;gap:4px}.editor small{color:#65716d}.editor button{align-self:flex-start}.editor textarea{width:100%;resize:vertical}

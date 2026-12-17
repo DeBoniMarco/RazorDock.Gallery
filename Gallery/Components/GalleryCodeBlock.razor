@@ -1,0 +1,46 @@
+@using System.Text.RegularExpressions
+<pre class="rg-source"><code>@foreach (var token in Tokens){<span class="@token.Class">@token.Text</span>}</code></pre>
+
+@code {
+    [Parameter, EditorRequired] public string Source { get; set; } = "";
+    private (string Text, string Class)[] Tokens = [];
+
+    // A small lexical highlighter for the Gallery's curated C#, Razor and CSS snippets.
+    // It preserves source text and lets Razor HTML-encode every token.
+    private static readonly Regex Lexemes = new(
+        """(?<comment>//[^\r\n]*|/\*[\s\S]*?\*/|<!--[\s\S]*?-->)|(?<literal>"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(?<css>--[\w-]+)|(?<color>#[0-9a-fA-F]{3,8}\b)|(?<number>\b\d+(?:\.\d+)?\b)|(?<word>\b[A-Za-z_][A-Za-z0-9_]*\b)|(?<other>[\s\S])""",
+        RegexOptions.CultureInvariant);
+
+    private static readonly HashSet<string> Keywords = new(StringComparer.Ordinal)
+    {
+        "var", "new", "string", "bool", "int", "double", "true", "false", "null",
+        "await", "async", "public", "private", "protected", "readonly", "return",
+        "void", "class", "using", "if", "else", "this", "default", "get", "set"
+    };
+    private static readonly HashSet<string> Types = new(StringComparer.Ordinal)
+    {
+        "RazorDockManager", "DockManager", "IDockManager", "DocumentPanel", "ToolPanel",
+        "ProductEditor", "ProductDraft", "SplitAxis", "AutoHiddenPresentation",
+        "DockingGuidePresentation", "DockPanelComponent"
+    };
+
+    protected override void OnParametersSet()
+    {
+        Tokens = Lexemes.Matches(Source).Select(match => (match.Value, Classify(match, Source))).ToArray();
+    }
+
+    private static string Classify(Match match, string source)
+    {
+        if (match.Groups["comment"].Success) return "rg-syn-comment";
+        if (match.Groups["literal"].Success) return "rg-syn-string";
+        if (match.Groups["css"].Success) return "rg-syn-member";
+        if (match.Groups["color"].Success || match.Groups["number"].Success) return "rg-syn-number";
+        if (!match.Groups["word"].Success) return "";
+        if (Keywords.Contains(match.Value)) return "rg-syn-keyword";
+        if (Types.Contains(match.Value)) return "rg-syn-type";
+        int next = match.Index + match.Length;
+        while (next < source.Length && char.IsWhiteSpace(source[next])) next++;
+        if (next < source.Length && source[next] == '(') return "rg-syn-method";
+        return "rg-syn-member";
+    }
+}
